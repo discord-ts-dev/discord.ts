@@ -53,8 +53,8 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@v7.0.1
+      - uses: $/.github/actions/setup
       - name: Redis integration suite
         run: bun test --preload=./scripts/test-preload.ts packages/redis/tests/integration.test.ts
         env:
@@ -78,11 +78,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # ponytail: bots can't write changesets; their bumps ship with the next release.
-    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+    # Key off the PR author, not github.actor: a human fix commit on a bot PR
+    # must not turn the changeset gate back on.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
       - name: Changeset status

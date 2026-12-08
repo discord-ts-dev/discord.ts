@@ -1,7 +1,7 @@
 # ponytail: single-stage Bun. The bot runs from TS source direct, no tsc build.
 # `bun run start:bun` resolves the `discord` bin from the workspace root.
 # Only the framework CLI needs dist, built once below (bot code stays TS).
-FROM oven/bun:1.4.2@sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895 AS runtime
+FROM oven/bun:1.4.4@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb4720b407548f1d AS runtime
 WORKDIR /app
 
 # Manifests first: the install layer stays cached unless deps change.
