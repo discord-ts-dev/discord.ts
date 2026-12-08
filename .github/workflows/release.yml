@@ -25,11 +25,11 @@ jobs:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-      - uses: ./.github/actions/setup
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: $/.github/actions/setup
+      - uses: actions/setup-node@v7.1.0
         with:
           # Trusted publishing (OIDC) needs npm 11.5.1+ / Node 22.14+.
           # Node 24 is the documented working combination (ref: office plugin).
@@ -37,7 +37,7 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: bun run build
       - name: Create Version PR or Publish
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action@v2.1.2
         with:
           # ponytail: publish only once npm credentials exist. The first publish
           # of a scoped package cannot use OIDC - npm answers 404 until the
