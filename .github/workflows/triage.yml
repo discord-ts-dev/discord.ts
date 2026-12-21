@@ -5,14 +5,16 @@ on:
   pull_request:
     types: [opened, reopened]
 
-permissions:
-  issues: write
-  pull-requests: write
+permissions: {}
 
 jobs:
-  label:
+  triage:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7.0.1
       # ponytail: the script is Bun-only, so the runner needs Bun itself.

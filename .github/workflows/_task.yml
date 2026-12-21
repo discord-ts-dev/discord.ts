@@ -1,4 +1,4 @@
-name: Task (reusable)
+name: Task
 on:
   workflow_call:
     inputs:
@@ -9,15 +9,14 @@ on:
       timeout:
         required: false
         type: number
-        default: 10
+        default: 15
     secrets:
       TURBO_TOKEN:
         required: false
       TURBO_TEAM:
         required: false
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   task:

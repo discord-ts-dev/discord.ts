@@ -6,40 +6,48 @@ on:
   pull_request:
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   lint:
+    permissions:
+      contents: read
     uses: ./.github/workflows/_task.yml
     secrets: inherit
     with:
       run: bun run lint
 
   typecheck:
+    permissions:
+      contents: read
     uses: ./.github/workflows/_task.yml
     secrets: inherit
     with:
       run: bun run typecheck
 
   format:
+    permissions:
+      contents: read
     uses: ./.github/workflows/_task.yml
     secrets: inherit
     with:
       run: bun run format:check
 
   test:
+    permissions:
+      contents: read
     uses: ./.github/workflows/_task.yml
     secrets: inherit
     with:
       run: bun run test
 
-  redis:
+  test-redis:
+    name: Redis integration tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
     services:
@@ -55,24 +63,28 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/setup
-      - name: Redis integration suite
+      - name: Run Redis integration suite
         run: bun test --preload=./scripts/test-preload.ts packages/redis/tests/integration.test.ts
         env:
           REDIS_URL: redis://127.0.0.1:6379
 
-  scripts:
+  lint-scripts:
+    permissions:
+      contents: read
     uses: ./.github/workflows/_task.yml
     secrets: inherit
     with:
       run: bun run scripts:check
 
   build:
-    needs: [lint, typecheck, format, test, redis]
+    needs: [lint, typecheck, format, test, test-redis]
+    permissions:
+      contents: read
     uses: ./.github/workflows/_task.yml
     secrets: inherit
     with:
       run: bun run build
-      timeout: 15
+      timeout: 30
 
   changeset-status:
     runs-on: ubuntu-latest
@@ -89,3 +101,14 @@ jobs:
           fetch-depth: 0
       - name: Changeset status
         run: bash scripts/github/check-changeset.sh "origin/${{ github.base_ref }}"
+
+  ci-success:
+    if: always()
+    needs: [lint, typecheck, format, test, test-redis, lint-scripts, build, changeset-status]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check job results
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

@@ -9,10 +9,7 @@ on:
     - cron: '17 3 * * *'
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pull-requests: write
-  issues: write
+permissions: {}
 
 concurrency:
   group: pr-hygiene-${{ github.event.pull_request.number || github.ref }}
@@ -20,4 +17,8 @@ concurrency:
 
 jobs:
   hygiene:
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
     uses: The-Resonance-Team/.github/.github/workflows/pr-hygiene.yml@v1
