@@ -3,8 +3,7 @@ on:
   pull_request:
     types: [opened, edited, synchronize]
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   check:

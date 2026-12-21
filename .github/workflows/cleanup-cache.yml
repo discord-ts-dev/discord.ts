@@ -4,14 +4,13 @@ on:
     types: [closed]
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   cleanup:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # ponytail: cache delete needs actions:write; PR turbo/bun caches are per-PR keys.
+    # ponytail: cache delete needs actions:write; PR caches are scoped to the PR branch.
     permissions:
       actions: write
       contents: read
