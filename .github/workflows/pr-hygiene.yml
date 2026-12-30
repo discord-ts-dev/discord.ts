@@ -1,9 +1,9 @@
 # Shared PR hygiene - see The-Resonance-Team/.github docs/ci/workflows.md
-# API-only under pull_request_target: this workflow never checks out PR code.
+# The public repository policy blocks pull_request_target. Fork PRs get read-only tokens.
 name: PR hygiene
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
   schedule:
     - cron: '17 3 * * *'
