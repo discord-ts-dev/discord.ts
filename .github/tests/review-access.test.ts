@@ -1,0 +1,55 @@
+import { expect, test } from 'bun:test';
+import review from '../workflows/ai-review.yml';
+import scorecard from '../workflows/scorecard.yml';
+
+const scan = scorecard.jobs.analysis.steps.find((step) => step.uses?.startsWith('ossf/'));
+
+function checkAccess(token: string, status: string) {
+  const probe = scorecard.jobs.access?.steps[0];
+  expect(probe).toBeDefined();
+  const result = Bun.spawnSync({
+    cmd: ['/bin/bash', '-euc', `curl() { printf '%s' "$STATUS"; }\n${probe.run}`],
+    env: {
+      PATH: '/nonexistent',
+      GH_TOKEN: token,
+      STATUS: status,
+      GITHUB_OUTPUT: '/dev/stdout',
+      GITHUB_REPOSITORY: 'owner/repo',
+      GITHUB_API_URL: 'https://api.github.invalid',
+      DEFAULT_BRANCH: 'main',
+    },
+  });
+  expect(result.exitCode).toBe(0);
+  expect(result.stdout.toString() + result.stderr.toString()).not.toContain('fixture-pat');
+  return result.stdout.toString().split('\n');
+}
+
+test('Scorecard uses the job token if the optional PAT is missing or loses access', () => {
+  expect(scan.with.repo_token).toContain("needs.access.outputs.usable == 'true'");
+  expect(scan.with.repo_token).toContain('|| github.token');
+  expect(checkAccess('', '200')).not.toContain('usable=true');
+  for (const status of ['401', '403', '404', '503']) {
+    expect(checkAccess('fixture-pat', status)).not.toContain('usable=true');
+  }
+  expect(checkAccess('fixture-pat', '200')).toContain('usable=true');
+});
+
+test('Dependabot review uses completed same-repo CI metadata and no PR code or artifact', () => {
+  expect(review.on.workflow_run).toEqual({ workflows: ['CI'], types: ['completed'] });
+  expect(review.on).not.toHaveProperty('pull_request_target');
+  const job = review.jobs.review;
+  for (const gate of [
+    "github.actor != 'dependabot[bot]'",
+    "github.event.workflow_run.actor.login == 'dependabot[bot]'",
+    "github.event.workflow_run.event == 'pull_request'",
+    "github.event.workflow_run.conclusion == 'success'",
+    'github.event.workflow_run.head_repository.full_name == github.repository',
+    'github.event.workflow_run.pull_requests[0].head.sha == github.event.workflow_run.head_sha',
+  ])
+    expect(job.if).toContain(gate);
+  expect(job.with['pr-number']).toContain('github.event.workflow_run.pull_requests[0].number');
+  expect(job.with['model-policy']).toBe('free');
+  expect(job.uses).toBe('The-Resonance-Team/.github/.github/workflows/ai-review.yml@v2');
+  expect(Object.keys(review.jobs)).toEqual(['review']);
+  expect(review.permissions.contents).toBe('read');
+});
