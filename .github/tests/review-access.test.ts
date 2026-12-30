@@ -15,7 +15,17 @@ function checkAccess(token: string, status: string) {
     const output = join(folder, 'output');
     writeFileSync(output, '');
     const result = Bun.spawnSync({
-      cmd: ['/bin/bash', '-euc', `curl() { printf '%s' "$STATUS"; }\n${probe.run}`],
+      cmd: [
+        '/bin/bash',
+        '-euc',
+        `curl() {
+          case "$*" in
+            */branches/*/protection) printf '404' ;;
+            */repos/owner/repo/actions/permissions) printf '%s' "$STATUS" ;;
+            *) return 1 ;;
+          esac
+        }\n${probe.run}`,
+      ],
       env: {
         PATH: '/nonexistent',
         GH_TOKEN: token,
@@ -23,7 +33,6 @@ function checkAccess(token: string, status: string) {
         GITHUB_OUTPUT: output,
         GITHUB_REPOSITORY: 'owner/repo',
         GITHUB_API_URL: 'https://api.github.invalid',
-        DEFAULT_BRANCH: 'main',
       },
     });
     expect(result.exitCode).toBe(0);
