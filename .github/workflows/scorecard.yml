@@ -12,7 +12,33 @@ on:
 permissions: {}
 
 jobs:
+  # Keep the probe outside the publishing job. Never export a token between jobs.
+  access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    outputs:
+      usable: ${{ steps.probe.outputs.usable }}
+    steps:
+      # Read an administration endpoint independent of branch protection.
+      # A valid token must still see an unprotected branch after rule removal.
+      - name: Check optional administration read access
+        id: probe
+        env:
+          GH_TOKEN: ${{ secrets.SCORECARD_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then exit 0; fi
+          status=$(curl --silent --max-time 10 --output /dev/null --write-out '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/permissions") || status=000
+          if [[ "$status" == 200 ]]; then
+            echo 'usable=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Optional branch protection access unavailable (HTTP $status). Using the job token; Branch-Protection may be inconclusive."
+          fi
+
   analysis:
+    needs: access
     name: Scorecard analysis
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -30,11 +56,7 @@ jobs:
           results_file: results.sarif
           results_format: sarif
           publish_results: true
-          # GITHUB_TOKEN không đọc được classic branch protection rules, khiến
-          # Branch-Protection trả -1 (inconclusive). Fine-grained PAT với
-          # `Administration: Read-only` là đủ. Fallback về github.token để
-          # workflow không hỏng khi secret chưa được tạo.
-          repo_token: ${{ secrets.SCORECARD_TOKEN || github.token }}
+          repo_token: ${{ needs.access.outputs.usable == 'true' && secrets.SCORECARD_TOKEN || github.token }}
       - uses: github/codeql-action/upload-sarif@v4.39.3
         with:
           sarif_file: results.sarif

@@ -6,6 +6,13 @@ recovers, so the list can show `error` for a check that has since improved. The
 scorecard API is the source of truth for current state; re-run the
 `Scorecard` workflow (`workflow_dispatch`) to refresh it.
 
+The workflow checks whether the optional `SCORECARD_TOKEN` can read the repository
+Actions policy before starting the scan. This probes administration access even
+when the default branch has no classic protection rule. If it is missing or the probe fails,
+the scan uses the GitHub Actions job token. Branch protection may then be
+inconclusive. To restore that detail, give the optional fine-grained token
+read access to this repository's administration settings and run Scorecard again.
+
 Baseline at 2026-10-02: **7.9/10**, repo 19 days old.
 
 ## Closed by this change
